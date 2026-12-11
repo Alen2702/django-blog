@@ -44,8 +44,12 @@ class PostListViewTests(BaseViewTest):
         for i in range(8):
             p = Post.objects.create(author=self.bob, title=f"Пост номер {i}", body=BODY)
             p.tags.add(self.tag)
-        with self.assertNumQueries(4):  # count + posts + tags prefetch + sidebar tags
+        # count + статистика hero + теги-фильтр + posts + prefetch тегов — не зависит от N
+        with self.assertNumQueries(5):
             self.client.get(reverse("post_list"))
+        # со страницы поиска hero убран — на один запрос меньше
+        with self.assertNumQueries(4):
+            self.client.get(reverse("post_list"), {"q": "Пост"})
 
 
 class PostDetailViewTests(BaseViewTest):
@@ -179,3 +183,108 @@ class CommentTests(BaseViewTest):
         self.client.login(username="alice", password="pass12345")
         self.client.post(reverse("comment_delete", args=[c2.pk]))
         self.assertEqual(Comment.objects.count(), 0)
+
+
+class HeroAndMessagesTests(BaseViewTest):
+    def test_hero_with_stats_on_first_page(self):
+        resp = self.client.get(reverse("post_list"))
+        self.assertTrue(resp.context["show_hero"])
+        self.assertEqual(resp.context["site_stats"]["posts"], 1)  # черновик не считается
+        self.assertContains(resp, "data-bg-paths")
+
+    def test_no_hero_when_filtering(self):
+        resp = self.client.get(reverse("post_list"), {"tag": self.tag.slug})
+        self.assertFalse(resp.context["show_hero"])
+        self.assertNotIn("site_stats", resp.context)
+
+    def test_draft_creation_message(self):
+        self.client.login(username="bob", password="pass12345")
+        resp = self.client.post(
+            reverse("post_create"), {"title": "Черновик Боба", "body": BODY}, follow=True
+        )
+        self.assertContains(resp, "Черновик сохранён")
+        self.assertFalse(Post.objects.get(title="Черновик Боба").is_published)
+
+
+class DashboardTests(BaseViewTest):
+    url = reverse("dashboard")
+
+    def test_requires_login(self):
+        resp = self.client.get(self.url)
+        self.assertRedirects(resp, f"{reverse('login')}?next={self.url}")
+
+    def test_shows_own_posts_including_drafts(self):
+        Post.objects.create(author=self.bob, title="Статья Боба", body=BODY)
+        self.client.login(username="alice", password="pass12345")
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 200)
+        titles = {p.title for p in resp.context["posts"]}
+        self.assertEqual(titles, {"Статья Алисы", "Черновик Алисы"})
+        self.assertNotContains(resp, "Статья Боба")  # чужие статьи не видны
+        self.assertEqual(resp.context["stats"], {"total": 2, "published": 1, "drafts": 1})
+
+    def test_status_filter(self):
+        self.client.login(username="alice", password="pass12345")
+        drafts = self.client.get(self.url, {"status": "drafts"}).context["posts"]
+        self.assertEqual([p.title for p in drafts], ["Черновик Алисы"])
+        published = self.client.get(self.url, {"status": "published"}).context["posts"]
+        self.assertEqual([p.title for p in published], ["Статья Алисы"])
+
+    def test_search_and_unknown_status_ignored(self):
+        self.client.login(username="alice", password="pass12345")
+        resp = self.client.get(self.url, {"q": "Черновик", "status": "hack"})
+        self.assertEqual([p.title for p in resp.context["posts"]], ["Черновик Алисы"])
+
+    def test_recent_comments_from_others(self):
+        Comment.objects.create(post=self.post, author=self.bob, body="Отзыв Боба")
+        Comment.objects.create(post=self.post, author=self.alice, body="Ответ автора")
+        self.client.login(username="alice", password="pass12345")
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.context["comments_received"], 2)
+        self.assertEqual([c.body for c in resp.context["recent_comments"]], ["Отзыв Боба"])
+
+    def test_empty_dashboard(self):
+        self.client.login(username="bob", password="pass12345")
+        self.assertContains(self.client.get(self.url), "У вас пока нет статей")
+
+
+class CommentUpdateTests(BaseViewTest):
+    def setUp(self):
+        self.comment = Comment.objects.create(post=self.post, author=self.bob, body="Исходный")
+        self.url = reverse("comment_update", args=[self.comment.pk])
+
+    def test_author_can_edit(self):
+        self.client.login(username="bob", password="pass12345")
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        resp = self.client.post(self.url, {"body": "Исправленный"})
+        self.assertRedirects(resp, f"{self.post.get_absolute_url()}#comment-{self.comment.pk}")
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.body, "Исправленный")
+
+    def test_post_author_cannot_edit_foreign_comment(self):
+        """Автор статьи может удалить чужой комментарий, но не переписать его (IDOR)."""
+        self.client.login(username="alice", password="pass12345")
+        self.assertEqual(self.client.post(self.url, {"body": "Подмена"}).status_code, 403)
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.body, "Исходный")
+
+    def test_anonymous_redirected(self):
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_invalid_body_shows_error(self):
+        self.client.login(username="bob", password="pass12345")
+        resp = self.client.post(self.url, {"body": " "})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.context["form"].errors)
+
+
+class ErrorPagesTests(BaseViewTest):
+    def test_custom_404(self):
+        resp = self.client.get("/post/99999/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertContains(resp, "Страница не найдена", status_code=404)
+
+    def test_custom_403(self):
+        self.client.login(username="bob", password="pass12345")
+        resp = self.client.get(reverse("post_update", args=[self.post.pk]))
+        self.assertContains(resp, "Доступ запрещён", status_code=403)

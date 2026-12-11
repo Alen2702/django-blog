@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block main_class %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+{# Авторизация — 21st.dev @ephraimduncan/login-2 (форма) + панель с Background Paths (kokonutd) #}
+<div class="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+  <div class="flex flex-1 flex-col justify-center px-4 py-10 lg:px-6">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+      <a href="{% url 'post_list' %}" class="flex items-center space-x-2">
+        <span class="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground">{% icon "book-open" "size-4" %}</span>
+        <span class="text-lg font-medium">DjangoBlog</span>
+      </a>
+      {% block auth_form %}{% endblock %}
+    </div>
+  </div>
+  <div class="relative hidden overflow-hidden border-l bg-white dark:bg-neutral-950 lg:block">
+    <div class="pointer-events-none absolute inset-0" data-bg-paths aria-hidden="true"></div>
+    <div class="relative z-10 flex h-full flex-col justify-end p-12">
+      <blockquote class="max-w-md rounded-2xl border bg-background/80 p-6 backdrop-blur">
+        <p class="text-lg font-medium leading-relaxed">«Лучший способ разобраться в теме — написать о ней статью и обсудить её с теми, кто знает больше.»</p>
+        <footer class="mt-4 flex items-center gap-2 text-sm text-muted-foreground">{% icon "users" %} Сообщество DjangoBlog</footer>
+      </blockquote>
+    </div>
+  </div>
+</div>
+{% endblock %}

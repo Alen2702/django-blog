@@ -1,54 +1,161 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block meta_description %}DjangoBlog — блог сообщества разработчиков: статьи, теги и обсуждения.{% endblock %}">
   <title>{% block title %}Блог{% endblock %} · DjangoBlog</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b5bd6'/><text x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'>D</text></svg>">
+  <link rel="preload" href="{% static 'fonts/inter-cyrillic-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/theme.js' %}"></script>
+  {% block head %}{% endblock %}
 </head>
-<body>
-<nav class="navbar navbar-expand-lg sticky-top mb-4">
-  <div class="container">
-    <a class="navbar-brand" href="{% url 'post_list' %}">DjangoBlog</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{% url 'post_list' %}">Статьи</a></li>
-        <li class="nav-item"><a class="nav-link" href="/api/">API</a></li>
-      </ul>
-      <div class="d-flex align-items-center gap-2">
-        {% if user.is_authenticated %}
-          <a class="btn btn-accent btn-sm" href="{% url 'post_create' %}">＋ Новая статья</a>
-          <a class="btn btn-outline-secondary btn-sm" href="{% url 'profile_detail' user.username %}">{{ user.username }}</a>
-          <form method="post" action="{% url 'logout' %}" class="d-inline">
-            {% csrf_token %}
-            <button class="btn btn-link btn-sm text-muted" type="submit">Выйти</button>
-          </form>
-        {% else %}
-          <a class="btn btn-outline-accent btn-sm" href="{% url 'login' %}">Войти</a>
-          <a class="btn btn-accent btn-sm" href="{% url 'signup' %}">Регистрация</a>
-        {% endif %}
-      </div>
+<body class="flex min-h-screen flex-col font-sans">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] btn btn-primary">К содержимому</a>
+
+{# ===== Navbar — 21st.dev @AliFarooqDev/navbar (вариант navbar-login), адаптирован под Django ===== #}
+<header class="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60">
+  <div class="container flex h-16 items-center justify-between gap-4">
+    <div class="flex items-center gap-6">
+      <a href="{% url 'post_list' %}" class="flex items-center gap-2 font-semibold tracking-tight" aria-label="DjangoBlog — на главную">
+        <span class="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-sm">{% icon "book-open" "size-4" %}</span>
+        <span class="text-lg">DjangoBlog</span>
+      </a>
+      {% with url_name=request.resolver_match.url_name %}
+      <nav aria-label="Основная навигация" class="max-md:hidden">
+        <ul class="flex items-center space-x-1">
+          <li><a href="{% url 'post_list' %}" class="nav-link {% if url_name == 'post_list' %}nav-link-active{% endif %}">Статьи</a></li>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}nav-link-active{% endif %}">Мои статьи</a></li>
+          {% endif %}
+          <li><a href="/api/" class="nav-link">REST API</a></li>
+        </ul>
+      </nav>
+      {% endwith %}
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn btn-ghost btn-icon size-9" data-theme-toggle aria-label="Переключить тему">
+        <svg class="size-4 dark:hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="hidden size-4 dark:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      {% if user.is_authenticated %}
+        <a href="{% url 'post_create' %}" class="btn btn-primary btn-sm max-sm:hidden">{% icon "plus" %} Написать</a>
+        <a href="{% url 'profile_detail' user.username %}" class="avatar size-9 text-xs ring-2 ring-background transition hover:ring-brand/40 max-md:hidden" title="Профиль {{ user.username }}">{{ user|initials }}</a>
+        <form method="post" action="{% url 'logout' %}" class="max-md:hidden">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm text-muted-foreground" title="Выйти">{% icon "log-out" %}<span class="sr-only">Выйти</span></button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-secondary btn-sm max-md:hidden">Войти</a>
+        <a href="{% url 'signup' %}" class="btn btn-primary btn-sm max-md:hidden">Регистрация</a>
+      {% endif %}
+      <button type="button" class="btn btn-ghost btn-icon size-9 md:hidden" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false" aria-label="Меню">
+        <span data-burger>{% icon "menu" "size-5" %}</span><span data-burger class="hidden">{% icon "x" "size-5" %}</span>
+      </button>
     </div>
   </div>
-</nav>
 
-<main class="container pb-5">
+  {# мобильное меню #}
+  <div id="mobile-menu" class="hidden border-t bg-background md:hidden">
+    <nav class="container flex flex-col gap-1 py-3" aria-label="Мобильная навигация">
+      <a href="{% url 'post_list' %}" class="side-item">{% icon "house" %}<span class="mr-auto">Статьи</span></a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="side-item">{% icon "layout-dashboard" %}<span class="mr-auto">Мои статьи</span></a>
+        <a href="{% url 'post_create' %}" class="side-item">{% icon "pen-line" %}<span class="mr-auto">Написать статью</span></a>
+        <a href="{% url 'profile_detail' user.username %}" class="side-item">{% icon "user" %}<span class="mr-auto">Профиль</span></a>
+      {% endif %}
+      <a href="/api/" class="side-item">{% icon "code-xml" %}<span class="mr-auto">REST API</span></a>
+      <div class="mt-2 grid grid-cols-2 gap-2 border-t pt-3">
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}" class="col-span-2">{% csrf_token %}<button class="btn btn-outline w-full" type="submit">{% icon "log-out" %} Выйти</button></form>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-secondary">Войти</a>
+          <a href="{% url 'signup' %}" class="btn btn-primary">Регистрация</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+{# ===== Toast-уведомления (django.contrib.messages) ===== #}
+{% if messages %}
+<div class="pointer-events-none fixed inset-x-0 top-20 z-50 flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
   {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-      {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div data-toast class="pointer-events-auto flex w-full max-w-md animate-toast-in items-start gap-3 rounded-lg border bg-background p-4 text-sm shadow-lg">
+      {% if message.tags == "error" %}<span class="text-destructive">{% icon "circle-alert" "size-5" %}</span>
+      {% elif message.tags == "warning" %}<span class="text-warning">{% icon "circle-alert" "size-5" %}</span>
+      {% elif message.tags == "info" %}<span class="text-brand">{% icon "info" "size-5" %}</span>
+      {% else %}<span class="text-success">{% icon "circle-check-big" "size-5" %}</span>{% endif %}
+      <p class="flex-1 pt-0.5 font-medium">{{ message }}</p>
+      <button type="button" data-toast-close class="rounded-sm text-muted-foreground opacity-70 transition-opacity hover:opacity-100" aria-label="Закрыть">{% icon "x" %}</button>
     </div>
   {% endfor %}
+</div>
+{% endif %}
+
+<main id="main" class="flex-1 {% block main_class %}container py-8 md:py-10{% endblock %}">
   {% block content %}{% endblock %}
 </main>
 
-<footer class="container text-center py-4">
-  DjangoBlog · учебный проект по курсу «Backend-разработка на Django»
+{% block footer %}
+{# ===== Footer — 21st.dev @arihantcodes_1f7b8c4d/footer-section, адаптирован ===== #}
+<footer class="relative mt-16 border-t bg-background text-foreground transition-colors duration-300">
+  <div class="container py-12">
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div class="relative">
+        <h2 class="mb-4 text-2xl font-bold tracking-tight">DjangoBlog</h2>
+        <p class="mb-6 text-sm text-muted-foreground">Блог сообщества разработчиков: делитесь опытом, отмечайте статьи тегами и обсуждайте в комментариях.</p>
+        <form action="{% url 'post_list' %}" method="get" class="relative" role="search">
+          <label for="footer-search" class="sr-only">Поиск по статьям</label>
+          <input id="footer-search" class="input pr-12 backdrop-blur-sm" type="search" name="q" placeholder="Найти статью…">
+          <button class="absolute right-1 top-1 inline-flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105 hover:bg-primary/90" type="submit">
+            {% icon "search" %}<span class="sr-only">Найти</span>
+          </button>
+        </form>
+        <div class="absolute -right-4 top-0 h-24 w-24 rounded-full bg-brand/10 blur-2xl" aria-hidden="true"></div>
+      </div>
+      <div>
+        <h3 class="mb-4 text-lg font-semibold">Навигация</h3>
+        <nav class="space-y-2 text-sm text-muted-foreground" aria-label="Ссылки в подвале">
+          <a href="{% url 'post_list' %}" class="block transition-colors hover:text-brand">Все статьи</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="block transition-colors hover:text-brand">Мои статьи</a>
+            <a href="{% url 'post_create' %}" class="block transition-colors hover:text-brand">Написать статью</a>
+          {% else %}
+            <a href="{% url 'signup' %}" class="block transition-colors hover:text-brand">Стать автором</a>
+            <a href="{% url 'login' %}" class="block transition-colors hover:text-brand">Войти</a>
+          {% endif %}
+        </nav>
+      </div>
+      <div>
+        <h3 class="mb-4 text-lg font-semibold">Для разработчиков</h3>
+        <nav class="space-y-2 text-sm text-muted-foreground" aria-label="Для разработчиков">
+          <a href="/api/" class="block transition-colors hover:text-brand">Browsable API</a>
+          <a href="/api/posts/" class="block transition-colors hover:text-brand">GET /api/posts/</a>
+          <a href="/api/tags/" class="block transition-colors hover:text-brand">GET /api/tags/</a>
+          <a href="/admin/" class="block transition-colors hover:text-brand">Админ-панель</a>
+        </nav>
+      </div>
+      <div>
+        <h3 class="mb-4 text-lg font-semibold">О проекте</h3>
+        <p class="text-sm text-muted-foreground">Учебный проект по курсу «Backend-разработка на Django»: MTV, Class-Based Views, ModelForm, DRF.</p>
+        <div class="mt-4 flex space-x-3">
+          <a href="https://github.com/Alen2702/django-blog" target="_blank" rel="noopener" class="btn btn-outline btn-icon rounded-full" title="Исходный код на GitHub">{% icon "github" %}<span class="sr-only">GitHub</span></a>
+          <a href="/api/posts/?format=json" class="btn btn-outline btn-icon rounded-full" title="Лента статей в JSON">{% icon "rss" %}<span class="sr-only">JSON-лента</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-center md:flex-row">
+      <p class="text-sm text-muted-foreground">© {% now "Y" %} DjangoBlog · учебный проект</p>
+      <p class="flex items-center gap-1.5 text-sm text-muted-foreground">{% icon "shield-check" %} Django · DRF · PostgreSQL</p>
+    </div>
+  </div>
 </footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}
+
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

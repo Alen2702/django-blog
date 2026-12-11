@@ -1,0 +1,24 @@
+{% load ui %}
+{# Карточка статьи — 21st.dev @jahed/spotlight-card (GlowCard): подсветка рамки за курсором #}
+<article data-glow class="glow-card group flex h-full flex-col gap-4 p-5 shadow-[0_1rem_2rem_-1.5rem_rgb(0_0_0/.25)] transition-transform duration-300 hover:-translate-y-1">
+  <div data-glow></div>
+  <div class="flex items-center gap-3 text-sm">
+    <a href="{% url 'profile_detail' post.author.username %}" class="avatar size-9 text-xs" aria-hidden="true" tabindex="-1">{{ post.author|initials }}</a>
+    <div class="min-w-0 leading-tight">
+      <a href="{% url 'profile_detail' post.author.username %}" class="block truncate font-medium hover:text-brand">{{ post.author.username }}</a>
+      <time datetime="{{ post.created_at|date:'c' }}" class="text-xs text-muted-foreground">{{ post.created_at|date:"j E Y" }}</time>
+    </div>
+  </div>
+  <div class="flex-1">
+    <h2 class="text-lg font-semibold leading-snug tracking-tight">
+      <a href="{{ post.get_absolute_url }}" class="after:absolute after:inset-0 after:content-[''] focus-visible:underline group-hover:text-brand transition-colors">{{ post.title }}</a>
+    </h2>
+    <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{{ post.body|truncatewords:32 }}</p>
+  </div>
+  <div class="relative z-10 flex flex-wrap items-center gap-1.5">
+    {% for tag in post.tags.all %}
+      <a class="tag" href="{% url 'post_list' %}?tag={{ tag.slug }}">#{{ tag.name }}</a>
+    {% endfor %}
+    <span class="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground" title="Комментарии">{% icon "message-circle" "size-3.5" %} {{ post.comments_count|default:0 }}</span>
+  </div>
+</article>

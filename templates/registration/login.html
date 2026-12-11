@@ -1,27 +1,33 @@
-{% extends "base.html" %}
+{% extends "includes/auth_layout.html" %}
+{% load ui %}
 {% block title %}Вход{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <div class="card"><div class="card-body p-4">
-      <h1 class="h3 mb-4">Вход</h1>
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.errors %}<div class="alert alert-danger">Неверное имя пользователя или пароль.</div>{% endif %}
-        <div class="mb-3">
-          <label class="form-label" for="id_username">Имя пользователя</label>
-          <input type="text" name="username" id="id_username" class="form-control" autofocus required>
-        </div>
-        <div class="mb-3">
-          <label class="form-label" for="id_password">Пароль</label>
-          <input type="password" name="password" id="id_password" class="form-control" required>
-        </div>
-        <input type="hidden" name="next" value="{{ next }}">
-        <button class="btn btn-accent w-100" type="submit">Войти</button>
-      </form>
-      <p class="mt-3 mb-0 text-center">Нет аккаунта? <a href="{% url 'signup' %}">Зарегистрируйтесь</a></p>
-    </div></div>
+{% block auth_form %}
+<h1 class="mt-6 text-2xl font-semibold tracking-tight">Вход в аккаунт</h1>
+<p class="mt-2 text-sm text-muted-foreground">Нет аккаунта? <a href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="font-medium text-brand hover:text-brand/90">Зарегистрируйтесь</a></p>
+
+<form method="post" class="mt-8 space-y-4" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.errors %}
+    <div class="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+      {% icon "circle-alert" "size-4 mt-0.5" %}<span>Неверное имя пользователя или пароль. Учтите, что оба поля чувствительны к регистру.</span>
+    </div>
+  {% endif %}
+  <div class="space-y-2">
+    <label class="label" for="{{ form.username.id_for_label }}">Имя пользователя</label>
+    {{ form.username }}
   </div>
-</div>
+  <div class="space-y-2">
+    <label class="label" for="{{ form.password.id_for_label }}">Пароль</label>
+    <div class="relative">
+      {{ form.password }}
+      <button type="button" class="absolute right-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground" data-password-toggle="{{ form.password.id_for_label }}" aria-label="Показать пароль" aria-pressed="false">
+        {% icon "eye" %}{% icon "eye-off" "size-4 hidden" %}
+      </button>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary mt-4 w-full">{% icon "log-in" %} Войти</button>
+</form>
+{% if request.GET.next %}<p class="mt-6 flex items-center gap-2 text-xs text-muted-foreground">{% icon "lock" "size-3.5" %} Для этого действия нужно войти в аккаунт.</p>{% endif %}
 {% endblock %}

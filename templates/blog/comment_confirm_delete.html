@@ -1,18 +1,18 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Удаление комментария{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card"><div class="card-body p-4 text-center">
-      <h1 class="h4 mb-3">Удалить комментарий?</h1>
-      <blockquote class="text-muted">{{ object.body|truncatechars:200 }}</blockquote>
-      <form method="post">
-        {% csrf_token %}
-        <button class="btn btn-danger" type="submit">Да, удалить</button>
-        <a class="btn btn-link text-muted" href="{{ object.post.get_absolute_url }}">Отмена</a>
-      </form>
-    </div></div>
-  </div>
+<div class="mx-auto max-w-lg">
+  <form method="post" class="card p-6">
+    {% csrf_token %}
+    <span class="mb-4 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">{% icon "trash-2" "size-6" %}</span>
+    <h1 class="dialog-title">Удалить комментарий?</h1>
+    <blockquote class="mt-4 rounded-lg bg-muted/60 px-4 py-3 text-sm">{{ object.body|linebreaksbr }}</blockquote>
+    <div class="dialog-footer">
+      <a class="btn btn-outline" href="{{ object.post.get_absolute_url }}">Отмена</a>
+      <button class="btn btn-destructive" type="submit">Да, удалить</button>
+    </div>
+  </form>
 </div>
 {% endblock %}
