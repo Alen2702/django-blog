@@ -65,14 +65,17 @@
     window.addEventListener("scroll", schedule, { passive: true });
   }
 
-  /* ---- Background Paths (kokonutd): та же формула кривых, что в оригинале ---- */
+  /* ---- Background Paths (kokonutd): та же формула кривых, что в оригинале ----
+   * Вместо покадровой перерисовки 72 линий (stroke-dasharray + pathLength — в Safari и при
+   * выключенном аппаратном ускорении это давало мерцание) слой линий плавно смещается через
+   * transform: это делает видеокарта, страница не перерисовывается. */
   const NS = "http://www.w3.org/2000/svg";
   $$("[data-bg-paths]").forEach((host) => {
     [1, -1].forEach((position) => {
       const svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 696 316");
       svg.setAttribute("fill", "none");
-      svg.setAttribute("class", "absolute inset-0 h-full w-full text-slate-950 dark:text-white");
+      svg.setAttribute("class", `bg-paths-svg ${position > 0 ? "" : "bg-paths-svg-rev"} absolute inset-0 h-full w-full text-slate-950 dark:text-white`);
       svg.setAttribute("aria-hidden", "true");
       for (let i = 0; i < 36; i++) {
         const p = 5 * i * position;
@@ -82,10 +85,6 @@
         path.setAttribute("stroke", "currentColor");
         path.setAttribute("stroke-width", (0.5 + i * 0.03).toFixed(2));
         path.setAttribute("stroke-opacity", (0.1 + i * 0.03).toFixed(2));
-        path.setAttribute("pathLength", "1");
-        path.setAttribute("class", "bg-path");
-        path.style.setProperty("--dur", `${20 + Math.random() * 10}s`);
-        path.style.animationDelay = `-${(Math.random() * 20).toFixed(1)}s`;
         svg.appendChild(path);
       }
       host.appendChild(svg);
@@ -96,27 +95,6 @@
     const sync = () => host.classList.toggle("paths-paused", !onScreen || document.hidden);
     new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; sync(); }).observe(host);
     document.addEventListener("visibilitychange", sync);
-  });
-
-  /* ---- Анимированный заголовок hero: буквы «выпрыгивают» по очереди (как в Background Paths) ---- */
-  $$("[data-animate-letters]").forEach((el) => {
-    const words = el.textContent.trim().split(/\s+/);
-    el.textContent = "";
-    el.setAttribute("aria-label", words.join(" "));
-    let n = 0;
-    words.forEach((word) => {
-      const w = document.createElement("span");
-      w.className = "inline-block mr-[0.25em] last:mr-0";
-      w.setAttribute("aria-hidden", "true");
-      [...word].forEach((ch) => {
-        const s = document.createElement("span");
-        s.className = "inline-block animate-letter-in text-transparent bg-clip-text bg-gradient-to-r from-neutral-900 to-neutral-700/80 dark:from-white dark:to-white/80";
-        s.style.animationDelay = `${(n++ * 0.03).toFixed(2)}s`;
-        s.textContent = ch;
-        w.appendChild(s);
-      });
-      el.appendChild(w);
-    });
   });
 
   /* ---- Dialog (shadcn) на нативном <dialog>: подтверждение удаления ---- */

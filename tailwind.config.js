@@ -55,10 +55,6 @@ module.exports = {
           from: { opacity: "0", transform: "translateY(12px)" },
           to: { opacity: "1", transform: "none" },
         },
-        "letter-in": {
-          from: { opacity: "0", transform: "translateY(100px)" },
-          to: { opacity: "1", transform: "none" },
-        },
         "toast-in": {
           from: { opacity: "0", transform: "translateY(-8px) scale(.98)" },
           to: { opacity: "1", transform: "none" },
@@ -66,7 +62,6 @@ module.exports = {
       },
       animation: {
         "fade-up": "fade-up .5s cubic-bezier(.22,1,.36,1) backwards",
-        "letter-in": "letter-in .9s cubic-bezier(.34,1.56,.64,1) backwards",
         "toast-in": "toast-in .25s ease-out backwards",
       },
     },
