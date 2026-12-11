@@ -1,30 +1,44 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ profile_user.username }}{% endblock %}
 
 {% block content %}
-<div class="card mb-4">
-  <div class="card-body p-4 d-flex flex-wrap align-items-center gap-4">
-    <span class="avatar avatar-lg">{{ profile_user.username|slice:":1"|upper }}</span>
-    <div class="flex-grow-1">
-      <h1 class="h3 mb-1">{{ profile_user.username }}</h1>
-      <div class="meta mb-2">На сайте с {{ profile_user.date_joined|date:"d E Y" }} · статей: {{ profile_user.posts_total }}</div>
-      {% if profile_user.profile.bio %}<p class="mb-1">{{ profile_user.profile.bio }}</p>{% endif %}
-      {% if profile_user.profile.website %}<a href="{{ profile_user.profile.website }}" rel="nofollow noopener" target="_blank">{{ profile_user.profile.website }}</a>{% endif %}
+<div class="card overflow-hidden">
+  <div class="relative h-32 overflow-hidden bg-gradient-to-r from-brand via-violet-500 to-fuchsia-500 sm:h-40" aria-hidden="true">
+    <div class="absolute inset-0 bg-[radial-gradient(#ffffff33_1px,transparent_1px)] [background-size:16px_16px]"></div>
+  </div>
+  <div class="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end">
+    <span class="avatar -mt-12 size-24 border-4 border-card text-3xl shadow-md">{{ profile_user|initials }}</span>
+    <div class="min-w-0 flex-1">
+      <h1 class="text-2xl font-bold tracking-tight">{{ profile_user.username }}</h1>
+      <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <span class="inline-flex items-center gap-1.5">{% icon "calendar" %} На сайте с {{ profile_user.date_joined|date:"j E Y" }}</span>
+        <span class="inline-flex items-center gap-1.5">{% icon "file-text" %} Статей: {{ posts|length }}</span>
+        {% if profile_user.profile.website %}
+          <a href="{{ profile_user.profile.website }}" rel="nofollow noopener noreferrer" target="_blank" class="inline-flex items-center gap-1.5 text-brand hover:underline">{% icon "globe" %} {{ profile_user.profile.website|cut:"https://"|cut:"http://"|truncatechars:40 }}</a>
+        {% endif %}
+      </p>
     </div>
     {% if user == profile_user %}
-      <a class="btn btn-outline-accent" href="{% url 'profile_edit' %}">Редактировать профиль</a>
+      <div class="flex gap-2">
+        <a class="btn btn-outline btn-sm" href="{% url 'profile_edit' %}">{% icon "settings" %} Редактировать</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'dashboard' %}">{% icon "layout-dashboard" %} Кабинет</a>
+      </div>
     {% endif %}
   </div>
+  {% if profile_user.profile.bio %}
+    <div class="border-t px-6 py-5"><p class="max-w-3xl whitespace-pre-line text-sm leading-relaxed">{{ profile_user.profile.bio }}</p></div>
+  {% elif user == profile_user %}
+    <div class="border-t px-6 py-5 text-sm text-muted-foreground">Расскажите о себе — <a class="font-medium text-brand hover:underline" href="{% url 'profile_edit' %}">заполните профиль</a>.</div>
+  {% endif %}
 </div>
 
-<h2 class="h5 mb-3">Статьи автора</h2>
-{% for post in posts %}
-  <article class="card post-card mb-3"><div class="card-body">
-    <h3 class="h5 card-title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-    <div class="meta mb-2">{{ post.created_at|date:"d E Y" }}</div>
-    {% for tag in post.tags.all %}<a class="tag-pill" href="{% url 'post_list' %}?tag={{ tag.slug }}">#{{ tag.name }}</a>{% endfor %}
-  </div></article>
-{% empty %}
-  <p class="text-muted">Пока нет опубликованных статей.</p>
-{% endfor %}
+<h2 class="mb-5 mt-10 text-xl font-semibold tracking-tight">Статьи автора</h2>
+{% if posts %}
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for post in posts %}{% include "includes/post_card.html" %}{% endfor %}
+  </div>
+{% else %}
+  <div class="card px-6 py-12 text-center text-sm text-muted-foreground">Пока нет опубликованных статей.</div>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Ошибка безопасности{% endblock %}
+{% block content %}
+<div class="mx-auto flex max-w-lg flex-col items-center py-16 text-center">
+  <span class="flex size-16 items-center justify-center rounded-full bg-warning/10 text-warning">{% icon "shield-check" "size-7" %}</span>
+  <h1 class="mt-6 text-2xl font-semibold">Форма устарела</h1>
+  <p class="mt-2 text-muted-foreground">Не удалось проверить CSRF-токен. Обновите страницу и отправьте форму ещё раз. Убедитесь, что в браузере включены cookie.</p>
+  <div class="mt-8"><a href="{% url 'post_list' %}" class="btn btn-primary">На главную</a></div>
+</div>
+{% endblock %}

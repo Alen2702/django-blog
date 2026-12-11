@@ -1,14 +1,27 @@
 from pathlib import Path
 
+import dj_database_url
 from decouple import Csv, config
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# --- Безопасность: все секреты берутся из .env (python-decouple) ---
-SECRET_KEY = config("SECRET_KEY", default="insecure-dev-key-change-me")
-DEBUG = config("DEBUG", default=True, cast=bool)
+# --- Безопасность: все секреты берутся из .env / переменных окружения (python-decouple) ---
+DEBUG = config("DEBUG", default=False, cast=bool)
+SECRET_KEY = config("SECRET_KEY", default="")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY не задан. Укажите его в .env (см. .env.example).")
+    SECRET_KEY = "insecure-dev-key-only-for-debug"  # только для DEBUG=True
+
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+
+# Хостинг Render сам передаёт внешнее имя сервиса — добавляем его автоматически.
+RENDER_EXTERNAL_HOSTNAME = config("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -47,6 +60,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.template.context_processors.static",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
@@ -57,8 +71,17 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# --- База данных: PostgreSQL если задан DB_HOST (Docker/CI), иначе SQLite ---
-if config("DB_HOST", default=""):
+# --- База данных ---
+# 1) DATABASE_URL (хостинг: Render/Railway и т.п.)
+# 2) DB_HOST (Docker Compose / CI) — PostgreSQL
+# 3) иначе SQLite для локальной разработки
+if config("DATABASE_URL", default=""):
+    DATABASES = {
+        "default": dj_database_url.parse(
+            config("DATABASE_URL"), conn_max_age=600, conn_health_checks=True
+        )
+    }
+elif config("DB_HOST", default=""):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -120,10 +143,34 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
 }
 
+# --- Общие заголовки безопасности ---
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+SESSION_COOKIE_HTTPONLY = True
+
 # --- Настройки для продакшена (включаются при DEBUG=False) ---
+# SECURE_SSL_REDIRECT=True ставится на хостинге с HTTPS. Для локального запуска
+# в Docker по http://localhost оставьте False, иначе браузер уйдёт на https.
 if not DEBUG:
     SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=False, cast=bool)
+    # хостинг (Render, Railway, nginx) терминирует TLS и передаёт исходную схему в заголовке
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # внутренние health-check-и хостинга и Docker ходят по HTTP
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
     SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
     CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
-    SECURE_HSTS_SECONDS = 31536000 if SECURE_SSL_REDIRECT else 0
-    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_SECONDS = config(
+        "SECURE_HSTS_SECONDS", default=31536000 if SECURE_SSL_REDIRECT else 0, cast=int
+    )
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
+    SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
+
+# --- Логирование ошибок в stdout (видно в docker logs / логах хостинга) ---
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}

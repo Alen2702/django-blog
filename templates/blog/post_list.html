@@ -1,67 +1,105 @@
 {% extends "base.html" %}
-{% block title %}Статьи{% endblock %}
+{% load ui %}
+{% block title %}{% if query %}Поиск: {{ query }}{% elif current_tag %}#{{ current_tag }}{% else %}Статьи{% endif %}{% endblock %}
+{% block main_class %}{% endblock %}
 
 {% block content %}
-<div class="hero mb-4">
-  <h1 class="fw-bold mb-2">Блог сообщества</h1>
-  <p class="mb-3 opacity-75">Пишите статьи, ставьте теги, обсуждайте в комментариях.</p>
-  <form method="get" class="row g-2">
-    <div class="col-sm-9 col-md-10">
-      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Поиск по заголовку и тексту…">
-    </div>
-    <div class="col-sm-3 col-md-2 d-grid">
-      <button class="btn btn-light fw-semibold" type="submit">Найти</button>
-    </div>
-  </form>
-</div>
-
-<div class="row g-4">
-  <div class="col-lg-8">
-    {% for post in posts %}
-      <article class="card post-card mb-3">
-        <div class="card-body">
-          <h2 class="card-title h4"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
-          <p class="meta mb-2">
-            <a class="text-decoration-none" href="{% url 'profile_detail' post.author.username %}">{{ post.author.username }}</a>
-            · {{ post.created_at|date:"d E Y" }} · 💬 {{ post.comments_count }}
-          </p>
-          <p class="card-text text-secondary">{{ post.body|truncatewords:35 }}</p>
-          {% for tag in post.tags.all %}
-            <a class="tag-pill" href="?tag={{ tag.slug }}">#{{ tag.name }}</a>
-          {% endfor %}
+{% if show_hero %}
+{# ===== Hero — 21st.dev @kokonutd/background-paths: анимированные SVG-линии + буквенная анимация + кнопка ===== #}
+<section class="relative isolate flex min-h-[78vh] w-full items-center justify-center overflow-hidden bg-white dark:bg-neutral-950">
+  <div class="pointer-events-none absolute inset-0" data-bg-paths aria-hidden="true"></div>
+  <div class="hero-readable relative z-10 container py-10 text-center">
+    <div class="mx-auto max-w-4xl">
+      <span class="mb-6 inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+        {% icon "sparkles" "size-3.5 text-brand" %} Блог сообщества разработчиков
+      </span>
+      <h1 class="mb-6 text-5xl font-bold tracking-tighter text-foreground sm:text-7xl md:text-8xl">Пишите. Делитесь. Обсуждайте.</h1>
+      <p class="mx-auto mb-10 max-w-2xl text-base text-muted-foreground sm:text-lg">
+        Статьи о Python, Django и разработке от участников сообщества. Отмечайте материалы тегами, находите нужное поиском и обсуждайте в комментариях.
+      </p>
+      <div class="flex flex-col items-center justify-center gap-4 sm:flex-row">
+        {% if user.is_authenticated %}
+          <a href="{% url 'post_create' %}" class="gradient-button">{% icon "pen-line" "size-5" %} Написать статью</a>
+        {% else %}
+          <a href="{% url 'signup' %}" class="gradient-button">Стать автором</a>
+        {% endif %}
+        {# Кнопка-«стекло» из оригинального Background Paths #}
+        <div class="group relative inline-block overflow-hidden rounded-2xl bg-gradient-to-b from-black/10 to-white/10 p-px shadow-lg transition-shadow duration-300 hover:shadow-xl dark:from-white/10 dark:to-black/10">
+          <a href="#posts" class="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-[1.15rem] border border-black/10 bg-white px-7 text-base font-semibold text-black transition-all duration-300 hover:bg-white group-hover:-translate-y-0.5 dark:border-white/10 dark:bg-black dark:text-white dark:hover:bg-black">
+            <span class="opacity-90 transition-opacity group-hover:opacity-100">Читать статьи</span>
+            <span class="ml-3 opacity-70 transition-all duration-300 group-hover:translate-x-1.5 group-hover:opacity-100">→</span>
+          </a>
         </div>
-      </article>
-    {% empty %}
-      <div class="card"><div class="card-body text-center py-5">
-        <p class="h5">Статей пока нет</p>
-        <p class="text-muted">Станьте первым автором!</p>
-        {% if user.is_authenticated %}<a class="btn btn-accent" href="{% url 'post_create' %}">Написать статью</a>{% endif %}
-      </div></div>
-    {% endfor %}
+      </div>
+      {% if site_stats %}
+      <dl class="mx-auto mt-14 grid max-w-lg grid-cols-3 divide-x rounded-2xl border bg-background py-4 shadow-sm">
+        <div><dt class="text-xs text-muted-foreground">статей</dt><dd class="text-2xl font-bold tabular-nums">{{ site_stats.posts }}</dd></div>
+        <div><dt class="text-xs text-muted-foreground">авторов</dt><dd class="text-2xl font-bold tabular-nums">{{ site_stats.authors }}</dd></div>
+        <div><dt class="text-xs text-muted-foreground">комментариев</dt><dd class="text-2xl font-bold tabular-nums">{{ site_stats.comments }}</dd></div>
+      </dl>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
 
-    {% if is_paginated %}
-      <nav class="d-flex justify-content-between align-items-center mt-3">
-        {% if page_obj.has_previous %}
-          <a class="btn btn-outline-accent" href="?page={{ page_obj.previous_page_number }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if query %}&q={{ query }}{% endif %}">← Назад</a>
-        {% else %}<span></span>{% endif %}
-        <span class="meta">Страница {{ page_obj.number }} из {{ paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-          <a class="btn btn-outline-accent" href="?page={{ page_obj.next_page_number }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Вперёд →</a>
-        {% else %}<span></span>{% endif %}
-      </nav>
-    {% endif %}
+<div id="posts" class="container scroll-mt-20 py-10 md:py-14">
+  {# ===== Поиск ===== #}
+  <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div>
+      <h2 class="text-3xl font-bold tracking-tight">
+        {% if query %}Результаты поиска{% elif current_tag %}Тег <span class="text-brand">#{{ current_tag }}</span>{% else %}Свежие статьи{% endif %}
+      </h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {% if query or current_tag %}Найдено: {{ paginator.count }}{% if query %} по запросу «{{ query }}»{% endif %} · <a class="font-medium text-brand hover:underline" href="{% url 'post_list' %}">сбросить фильтры</a>
+        {% else %}Всего опубликовано: {{ paginator.count }}{% endif %}
+      </p>
+    </div>
+    <form method="get" action="{% url 'post_list' %}" class="flex w-full gap-2 md:w-96" role="search">
+      {% if current_tag %}<input type="hidden" name="tag" value="{{ current_tag }}">{% endif %}
+      <div class="relative flex-1">
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{% icon "search" %}</span>
+        <label for="q" class="sr-only">Поиск</label>
+        <input id="q" type="search" name="q" value="{{ query }}" class="input pl-9" placeholder="Поиск по заголовку и тексту…">
+      </div>
+      <button class="btn btn-primary" type="submit">Найти</button>
+    </form>
   </div>
 
-  <aside class="col-lg-4">
-    <div class="card">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted mb-3">Теги</h2>
-        <a class="tag-pill {% if not current_tag %}active{% endif %}" href="{% url 'post_list' %}">все</a>
-        {% for tag in tags %}
-          <a class="tag-pill {% if tag.slug == current_tag %}active{% endif %}" href="?tag={{ tag.slug }}">#{{ tag.name }} <small>{{ tag.posts_count }}</small></a>
-        {% endfor %}
-      </div>
+  {# ===== Теги ===== #}
+  {% if tags %}
+  <div class="mb-8 flex flex-wrap items-center gap-2" aria-label="Фильтр по тегам">
+    <span class="mr-1 inline-flex items-center gap-1 text-sm text-muted-foreground">{% icon "tag" "size-3.5" %} Теги:</span>
+    <a class="tag {% if not current_tag %}tag-active{% endif %}" href="{% url 'post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">все</a>
+    {% for tag in tags %}
+      <a class="tag {% if tag.slug == current_tag %}tag-active{% endif %}" href="?tag={{ tag.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}">#{{ tag.name }} <span class="ml-1 opacity-60">{{ tag.posts_count }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ===== Сетка карточек ===== #}
+  {% if posts %}
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for post in posts %}
+        {% include "includes/post_card.html" %}
+      {% endfor %}
     </div>
-  </aside>
+  {% else %}
+    <div class="card flex flex-col items-center px-6 py-16 text-center">
+      <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">{% icon "inbox" "size-6" %}</span>
+      {% if query or current_tag %}
+        <h3 class="text-lg font-semibold">Ничего не найдено</h3>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">Попробуйте изменить запрос или выбрать другой тег.</p>
+        <a class="btn btn-outline mt-6" href="{% url 'post_list' %}">Показать все статьи</a>
+      {% else %}
+        <h3 class="text-lg font-semibold">Статей пока нет</h3>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">Станьте первым автором сообщества!</p>
+        {% if user.is_authenticated %}<a class="btn btn-primary mt-6" href="{% url 'post_create' %}">{% icon "plus" %} Написать статью</a>
+        {% else %}<a class="btn btn-primary mt-6" href="{% url 'signup' %}">Зарегистрироваться</a>{% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% include "includes/pagination.html" %}
 </div>
 {% endblock %}
