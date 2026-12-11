@@ -15,7 +15,7 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] btn btn-primary">К содержимому</a>
 
 {# ===== Navbar — 21st.dev @AliFarooqDev/navbar (вариант navbar-login), адаптирован под Django ===== #}
-<header class="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60">
+<header class="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95">
   <div class="container flex h-16 items-center justify-between gap-4">
     <div class="flex items-center gap-6">
       <a href="{% url 'post_list' %}" class="flex items-center gap-2 font-semibold tracking-tight" aria-label="DjangoBlog — на главную">
@@ -109,7 +109,7 @@
         <p class="mb-6 text-sm text-muted-foreground">Блог сообщества разработчиков: делитесь опытом, отмечайте статьи тегами и обсуждайте в комментариях.</p>
         <form action="{% url 'post_list' %}" method="get" class="relative" role="search">
           <label for="footer-search" class="sr-only">Поиск по статьям</label>
-          <input id="footer-search" class="input pr-12 backdrop-blur-sm" type="search" name="q" placeholder="Найти статью…">
+          <input id="footer-search" class="input pr-12" type="search" name="q" placeholder="Найти статью…">
           <button class="absolute right-1 top-1 inline-flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105 hover:bg-primary/90" type="submit">
             {% icon "search" %}<span class="sr-only">Найти</span>
           </button>

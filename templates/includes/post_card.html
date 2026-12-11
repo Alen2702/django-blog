@@ -1,7 +1,6 @@
 {% load ui %}
 {# Карточка статьи — 21st.dev @jahed/spotlight-card (GlowCard): подсветка рамки за курсором #}
 <article data-glow class="glow-card group flex h-full flex-col gap-4 p-5 shadow-[0_1rem_2rem_-1.5rem_rgb(0_0_0/.25)] transition-transform duration-300 hover:-translate-y-1">
-  <div data-glow></div>
   <div class="flex items-center gap-3 text-sm">
     <a href="{% url 'profile_detail' post.author.username %}" class="avatar size-9 text-xs" aria-hidden="true" tabindex="-1">{{ post.author|initials }}</a>
     <div class="min-w-0 leading-tight">

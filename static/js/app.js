@@ -31,15 +31,38 @@
     btn.addEventListener("click", () => $("#dashboard-sidebar")?.classList.toggle("max-lg:hidden"))
   );
 
-  /* ---- Spotlight Card (jahed): координаты указателя в CSS-переменные ---- */
-  if ($("[data-glow]") && window.matchMedia("(hover: hover)").matches) {
-    const root = document.documentElement;
-    document.addEventListener("pointermove", (e) => {
-      root.style.setProperty("--x", e.clientX.toFixed(2));
-      root.style.setProperty("--xp", (e.clientX / window.innerWidth).toFixed(2));
-      root.style.setProperty("--y", e.clientY.toFixed(2));
-      root.style.setProperty("--yp", (e.clientY / window.innerHeight).toFixed(2));
-    }, { passive: true });
+  /* ---- Spotlight Card (jahed): подсветка следует за курсором ----
+   * Координаты пишутся только в карточки, которые сейчас на экране, и не чаще раза за кадр
+   * (requestAnimationFrame). Так перерисовываются только они, а не вся страница. */
+  const glowCards = $$("[data-glow]");
+  if (glowCards.length && window.matchMedia("(hover: hover)").matches) {
+    const visible = new Set();
+    const io = new IntersectionObserver((entries) =>
+      entries.forEach((en) => (en.isIntersecting ? visible.add(en.target) : visible.delete(en.target)))
+    );
+    glowCards.forEach((c) => io.observe(c));
+    let px = -1e4, py = -1e4, queued = false;
+    const paint = () => {
+      queued = false;
+      const xp = (px / window.innerWidth).toFixed(2);
+      visible.forEach((card) => {
+        const r = card.getBoundingClientRect();
+        const near = px > r.left - 250 && px < r.right + 250 && py > r.top - 250 && py < r.bottom + 250;
+        if (near) {
+          card.style.setProperty("--x", `${(px - r.left).toFixed(1)}px`);
+          card.style.setProperty("--y", `${(py - r.top).toFixed(1)}px`);
+          card.style.setProperty("--xp", xp);
+          card.lit = true;
+        } else if (card.lit) {
+          card.style.removeProperty("--x");
+          card.style.removeProperty("--y");
+          card.lit = false;
+        }
+      });
+    };
+    const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+    document.addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; schedule(); }, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
   }
 
   /* ---- Background Paths (kokonutd): та же формула кривых, что в оригинале ---- */
@@ -67,6 +90,12 @@
       }
       host.appendChild(svg);
     });
+    // Линии анимируются только пока блок на экране и вкладка активна —
+    // иначе браузер впустую перерисовывает страницу каждый кадр.
+    let onScreen = true;
+    const sync = () => host.classList.toggle("paths-paused", !onScreen || document.hidden);
+    new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; sync(); }).observe(host);
+    document.addEventListener("visibilitychange", sync);
   });
 
   /* ---- Анимированный заголовок hero: буквы «выпрыгивают» по очереди (как в Background Paths) ---- */
