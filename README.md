@@ -2,8 +2,8 @@
 
 Учебный проект по курсу «Backend-разработка на Django» (**Задание 1: основы MTV и CBV**).
 
-**Сайт:** https://django-blog-dob3.onrender.com · **API:** https://django-blog-dob3.onrender.com/api/ ·
-**Проверка работоспособности:** https://django-blog-dob3.onrender.com/healthz/
+**Сайт:** https://django-blog-4ov9.onrender.com · **API:** https://django-blog-4ov9.onrender.com/api/ ·
+**Проверка работоспособности:** https://django-blog-4ov9.onrender.com/healthz/
 
 Тестовые аккаунты: `alice`, `bob`, `carol` — пароль `demo12345`.
 Бесплатный тариф Render «засыпает» после 15 минут без запросов — первое открытие занимает ~30–60 секунд.
@@ -157,7 +157,7 @@ Browsable API доступен прямо в браузере: http://localhost:
 
 ## Публичное развёртывание (Render)
 
-Проект опубликован: **https://django-blog-dob3.onrender.com** (Docker-образ из `Dockerfile`,
+Проект опубликован: **https://django-blog-4ov9.onrender.com** (Docker-образ из `Dockerfile`,
 PostgreSQL на Render, регион Frankfurt, бесплатный тариф). Проверено по публичному URL:
 HTTPS и HSTS, регистрация и вход, CRUD статей, комментарии, кабинет, 403 на чужие статьи
 (в интерфейсе и в API), мобильная версия, тёмная тема.
@@ -175,7 +175,7 @@ HTTPS и HSTS, регистрация и вход, CRUD статей, комме
 
 ## Сценарий защиты (5 минут)
 
-1. **Запуск (1 мин):** открыть https://django-blog-dob3.onrender.com (заранее, чтобы сервис «проснулся»)
+1. **Запуск (1 мин):** открыть https://django-blog-4ov9.onrender.com (заранее, чтобы сервис «проснулся»)
    или `docker compose up --build`; главная с hero.
 2. **UI (1.5 мин):** регистрация → создать статью с новым тегом → комментарий, правка комментария →
    поиск/фильтр по тегу → «Мои статьи»: черновик, фильтры, удаление через диалог → тёмная тема, мобильная версия.
