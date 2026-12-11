@@ -1,0 +1,44 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Развёртывание: Render Dashboard → New → Blueprint → выбрать этот репозиторий.
+# Секреты в репозитории не хранятся: SECRET_KEY генерирует сам Render,
+# DATABASE_URL подставляется из созданной базы PostgreSQL.
+services:
+  - type: web
+    name: django-blog
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz/
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: ALLOWED_HOSTS
+        value: localhost,127.0.0.1
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: SEED_DEMO
+        value: "True"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: django-blog-db
+          property: connectionString
+      # Администратор создаётся при старте, если задать пароль в Dashboard (sync: false — не из файла)
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: admin
+      - key: DJANGO_SUPERUSER_EMAIL
+        value: admin@example.com
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+databases:
+  - name: django-blog-db
+    plan: free
+    region: frankfurt
+    databaseName: blog
+    user: blog

@@ -288,3 +288,10 @@ class ErrorPagesTests(BaseViewTest):
         self.client.login(username="bob", password="pass12345")
         resp = self.client.get(reverse("post_update", args=[self.post.pk]))
         self.assertContains(resp, "Доступ запрещён", status_code=403)
+
+
+class HealthzTests(BaseViewTest):
+    def test_healthz_ok(self):
+        resp = self.client.get("/healthz/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "ok"})
