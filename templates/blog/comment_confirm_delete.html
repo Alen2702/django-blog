@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Удаление комментария{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card"><div class="card-body p-4 text-center">
+      <h1 class="h4 mb-3">Удалить комментарий?</h1>
+      <blockquote class="text-muted">{{ object.body|truncatechars:200 }}</blockquote>
+      <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Да, удалить</button>
+        <a class="btn btn-link text-muted" href="{{ object.post.get_absolute_url }}">Отмена</a>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
