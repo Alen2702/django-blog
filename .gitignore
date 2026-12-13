@@ -11,3 +11,8 @@ htmlcov/
 .vscode/
 .ruff_cache/
 node_modules/
+
+# Личные файлы к защите (не для репозитория)
+Shpargalka_zashita.docx
+ЗАПУСК.txt
+ИНСТРУКЦИЯ_ДЛЯ_ПРОВЕРЯЮЩИХ.txt
