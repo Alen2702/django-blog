@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Доступ запрещён{% endblock %}
+{% block content %}
+<div class="mx-auto flex max-w-lg flex-col items-center py-16 text-center">
+  <span class="flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">{% icon "lock" "size-7" %}</span>
+  <h1 class="mt-6 text-2xl font-semibold">Доступ запрещён (403)</h1>
+  <p class="mt-2 text-muted-foreground">Изменять и удалять материалы может только их автор.</p>
+  <div class="mt-8 flex gap-2"><a href="{% url 'post_list' %}" class="btn btn-primary">{% icon "house" %} На главную</a></div>
+</div>
+{% endblock %}

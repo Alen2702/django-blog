@@ -1,65 +1,144 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ post.title }}{% endblock %}
+{% block meta_description %}{{ post.body|truncatewords:25 }}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-    <article class="card mb-4">
-      <div class="card-body p-4 p-md-5">
-        {% if not post.is_published %}<span class="badge text-bg-warning mb-2">Черновик</span>{% endif %}
-        <h1 class="fw-bold mb-3">{{ post.title }}</h1>
-        <div class="d-flex align-items-center gap-2 mb-4">
-          <span class="avatar">{{ post.author.username|slice:":1"|upper }}</span>
-          <div>
-            <a class="fw-semibold text-decoration-none" href="{% url 'profile_detail' post.author.username %}">{{ post.author.username }}</a>
-            <div class="meta">{{ post.created_at|date:"d E Y, H:i" }}</div>
-          </div>
+<div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_300px]">
+  <div class="min-w-0">
+    <a href="{% url 'post_list' %}" class="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">{% icon "arrow-left" %} Все статьи</a>
+
+    <article class="card overflow-hidden">
+      <div class="h-1.5 bg-gradient-to-r from-brand via-violet-500 to-fuchsia-500" aria-hidden="true"></div>
+      <div class="p-6 sm:p-10">
+        {% if not post.is_published %}
+          <span class="badge badge-warning badge-dot mb-4">Черновик — виден только вам</span>
+        {% endif %}
+        <h1 class="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{{ post.title }}</h1>
+
+        <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-b pb-6 text-sm">
+          <a href="{% url 'profile_detail' post.author.username %}" class="flex items-center gap-3 font-medium hover:text-brand">
+            <span class="avatar">{{ post.author|initials }}</span>{{ post.author.username }}
+          </a>
+          <span class="inline-flex items-center gap-1.5 text-muted-foreground">{% icon "calendar" %}<time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:"j E Y, H:i" }}</time></span>
+          {% if post.updated_at|date:"YmdHi" != post.created_at|date:"YmdHi" %}
+            <span class="inline-flex items-center gap-1.5 text-muted-foreground">{% icon "clock" %} изменено {{ post.updated_at|date:"j E, H:i" }}</span>
+          {% endif %}
+          <a href="#comments" class="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">{% icon "message-circle" %} {{ post.comments.all|length }}</a>
         </div>
-        <div class="post-body mb-4">{{ post.body }}</div>
-        {% for tag in post.tags.all %}
-          <a class="tag-pill" href="{% url 'post_list' %}?tag={{ tag.slug }}">#{{ tag.name }}</a>
-        {% endfor %}
+
+        <div class="prose-post mt-8">{{ post.body }}</div>
+
+        {% if post.tags.all %}
+        <div class="mt-8 flex flex-wrap gap-2">
+          {% for tag in post.tags.all %}
+            <a class="tag" href="{% url 'post_list' %}?tag={{ tag.slug }}">#{{ tag.name }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
         {% if user == post.author %}
-          <hr>
-          <a class="btn btn-outline-accent btn-sm" href="{% url 'post_update' post.pk %}">Редактировать</a>
-          <a class="btn btn-outline-danger btn-sm" href="{% url 'post_delete' post.pk %}">Удалить</a>
+        <div class="mt-8 flex flex-wrap gap-2 border-t pt-6">
+          <a class="btn btn-outline btn-sm" href="{% url 'post_update' post.pk %}">{% icon "pencil" %} Редактировать</a>
+          <a class="btn btn-sm text-destructive hover:bg-destructive/10" href="{% url 'post_delete' post.pk %}" data-dialog-open="delete-post-dialog">{% icon "trash-2" %} Удалить</a>
+        </div>
         {% endif %}
       </div>
     </article>
 
-    <section class="card">
-      <div class="card-body p-4">
-        <h2 class="h5 mb-3">Комментарии ({{ post.comments.all|length }})</h2>
+    {# ===== Комментарии ===== #}
+    <section id="comments" class="card mt-8 scroll-mt-24">
+      <div class="card-header">
+        <h2 class="card-title text-xl">Комментарии <span class="text-muted-foreground">({{ post.comments.all|length }})</span></h2>
+      </div>
+      <div class="card-content space-y-6">
         {% for comment in post.comments.all %}
-          <div class="d-flex gap-3 mb-3">
-            <span class="avatar">{{ comment.author.username|slice:":1"|upper }}</span>
-            <div class="flex-grow-1">
-              <div>
-                <a class="fw-semibold text-decoration-none" href="{% url 'profile_detail' comment.author.username %}">{{ comment.author.username }}</a>
-                <span class="meta ms-2">{{ comment.created_at|date:"d E, H:i" }}</span>
-                {% if user == comment.author or user == post.author %}
-                  <a class="meta ms-2 text-danger text-decoration-none" href="{% url 'comment_delete' comment.pk %}">удалить</a>
-                {% endif %}
+          <div id="comment-{{ comment.pk }}" class="group flex scroll-mt-24 gap-3">
+            <a href="{% url 'profile_detail' comment.author.username %}" class="avatar size-9 text-xs" tabindex="-1" aria-hidden="true">{{ comment.author|initials }}</a>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-2 text-sm">
+                <a class="font-semibold hover:text-brand" href="{% url 'profile_detail' comment.author.username %}">{{ comment.author.username }}</a>
+                {% if comment.author == post.author %}<span class="badge badge-muted">автор</span>{% endif %}
+                <time class="text-xs text-muted-foreground" datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E, H:i" }}</time>
+                <span class="ml-auto flex items-center gap-1">
+                  {% if user == comment.author %}
+                    <a class="btn btn-ghost btn-xs text-muted-foreground" href="{% url 'comment_update' comment.pk %}" title="Редактировать">{% icon "pencil" "size-3.5" %}<span class="sr-only">Редактировать</span></a>
+                  {% endif %}
+                  {% if user == comment.author or user == post.author %}
+                    <a class="btn btn-ghost btn-xs text-muted-foreground hover:text-destructive" href="{% url 'comment_delete' comment.pk %}" data-dialog-open="delete-comment-dialog" data-action="{% url 'comment_delete' comment.pk %}" title="Удалить">{% icon "trash-2" "size-3.5" %}<span class="sr-only">Удалить</span></a>
+                  {% endif %}
+                </span>
               </div>
-              <div>{{ comment.body|linebreaksbr }}</div>
+              <div class="mt-1 rounded-lg rounded-tl-none bg-muted/60 px-4 py-2.5 text-sm leading-relaxed">{{ comment.body|linebreaksbr }}</div>
             </div>
           </div>
         {% empty %}
-          <p class="text-muted">Пока нет комментариев.</p>
+          <p class="py-4 text-center text-sm text-muted-foreground">Комментариев пока нет — начните обсуждение первым.</p>
         {% endfor %}
-
-        <hr>
+      </div>
+      <div class="border-t p-6">
         {% if user.is_authenticated %}
-          <form method="post" action="{% url 'comment_create' post.pk %}">
+          <form method="post" action="{% url 'comment_create' post.pk %}" class="flex gap-3">
             {% csrf_token %}
-            {{ comment_form.body }}
-            <button class="btn btn-accent mt-2" type="submit">Отправить</button>
+            <span class="avatar size-9 text-xs max-sm:hidden" aria-hidden="true">{{ user|initials }}</span>
+            <div class="flex-1 space-y-3">
+              <label for="{{ comment_form.body.id_for_label }}" class="sr-only">Комментарий</label>
+              {{ comment_form.body }}
+              <div class="flex items-center justify-between">
+                <span class="help-text">Будьте вежливы и по делу.</span>
+                <button class="btn btn-primary btn-sm" type="submit">{% icon "send" %} Отправить</button>
+              </div>
+            </div>
           </form>
         {% else %}
-          <p class="mb-0"><a href="{% url 'login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить комментарий.</p>
+          <div class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center text-sm sm:flex-row sm:justify-between sm:text-left">
+            <p class="text-muted-foreground">Войдите, чтобы оставить комментарий.</p>
+            <div class="flex gap-2">
+              <a class="btn btn-secondary btn-sm" href="{% url 'login' %}?next={{ request.path|urlencode }}">Войти</a>
+              <a class="btn btn-primary btn-sm" href="{% url 'signup' %}">Регистрация</a>
+            </div>
+          </div>
         {% endif %}
       </div>
     </section>
   </div>
+
+  {# ===== Боковая колонка: автор ===== #}
+  <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+    <div class="card p-6 text-center">
+      <span class="avatar mx-auto size-16 text-xl">{{ post.author|initials }}</span>
+      <h2 class="mt-3 font-semibold">{{ post.author.username }}</h2>
+      {% if post.author.profile.bio %}<p class="mt-2 line-clamp-4 text-sm text-muted-foreground">{{ post.author.profile.bio }}</p>{% endif %}
+      <a href="{% url 'profile_detail' post.author.username %}" class="btn btn-outline btn-sm mt-4 w-full">Все статьи автора</a>
+    </div>
+  </aside>
 </div>
+
+{% if user == post.author %}
+{# ===== Dialog — 21st.dev @shadcn/components/dialog (нативный <dialog>), удаление статьи ===== #}
+<dialog id="delete-post-dialog" class="dialog" aria-labelledby="delete-post-title">
+  <form method="post" action="{% url 'post_delete' post.pk %}">
+    {% csrf_token %}
+    <h2 id="delete-post-title" class="dialog-title">Удалить статью?</h2>
+    <p class="dialog-description">Статья «{{ post.title }}» и все комментарии к ней будут удалены без возможности восстановления.</p>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-outline" data-dialog-close>Отмена</button>
+      <button type="submit" class="btn btn-destructive">{% icon "trash-2" %} Удалить</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% if user.is_authenticated %}
+<dialog id="delete-comment-dialog" class="dialog" aria-labelledby="delete-comment-title">
+  <form method="post" action="" data-dialog-form>
+    {% csrf_token %}
+    <h2 id="delete-comment-title" class="dialog-title">Удалить комментарий?</h2>
+    <p class="dialog-description">Это действие нельзя отменить.</p>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-outline" data-dialog-close>Отмена</button>
+      <button type="submit" class="btn btn-destructive">Удалить</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

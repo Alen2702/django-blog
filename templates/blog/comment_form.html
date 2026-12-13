@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Редактирование комментария{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <form method="post" novalidate class="card">
+    {% csrf_token %}
+    <div class="card-header">
+      <h1 class="card-title text-xl">Редактировать комментарий</h1>
+      <p class="card-description">к статье «<a class="font-medium text-foreground hover:text-brand" href="{{ object.post.get_absolute_url }}">{{ object.post.title }}</a>»</p>
+    </div>
+    <div class="card-content space-y-2 {% if form.body.errors %}field-error{% endif %}">
+      <label class="label" for="{{ form.body.id_for_label }}">Текст комментария</label>
+      {{ form.body }}
+      {% for error in form.body.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="card-footer justify-end gap-2">
+      <a class="btn btn-ghost" href="{{ object.post.get_absolute_url }}#comment-{{ object.pk }}">Отмена</a>
+      <button class="btn btn-primary" type="submit">{% icon "check" %} Сохранить</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

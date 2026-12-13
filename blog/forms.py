@@ -9,22 +9,22 @@ class PostForm(forms.ModelForm):
         label="Новые теги",
         required=False,
         help_text="Через запятую, например: django, python",
-        widget=forms.TextInput(attrs={"placeholder": "django, python"}),
+        widget=forms.TextInput(attrs={"placeholder": "django, python", "class": "input"}),
     )
 
     class Meta:
         model = Post
         fields = ["title", "body", "tags", "is_published"]
         widgets = {
-            "title": forms.TextInput(attrs={"class": "form-control"}),
-            "body": forms.Textarea(attrs={"class": "form-control", "rows": 10}),
+            "title": forms.TextInput(
+                attrs={"class": "input", "placeholder": "Например: Как я выучил Django за месяц"}
+            ),
+            "body": forms.Textarea(
+                attrs={"class": "input", "rows": 12, "placeholder": "Текст статьи…"}
+            ),
             "tags": forms.CheckboxSelectMultiple(),
-            "is_published": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "is_published": forms.CheckboxInput(attrs={"class": "checkbox"}),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["new_tags"].widget.attrs.update({"class": "form-control"})
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
@@ -59,7 +59,7 @@ class CommentForm(forms.ModelForm):
         fields = ["body"]
         widgets = {
             "body": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3, "placeholder": "Ваш комментарий…"}
+                attrs={"class": "input", "rows": 3, "placeholder": "Ваш комментарий…"}
             )
         }
         labels = {"body": ""}

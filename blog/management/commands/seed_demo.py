@@ -35,6 +35,25 @@ DEMO_POSTS = [
         "Линтер, тесты и сборка образа при каждом push — и вы больше не ломаете main.",
         ["ci", "devops"],
     ),
+    (
+        "Class-Based Views без магии",
+        "ListView, DetailView, CreateView, UpdateView и DeleteView закрывают 90% задач CRUD. "
+        "Разбираем, какие методы переопределять: get_queryset, get_context_data, form_valid "
+        "и test_func для проверки прав.",
+        ["django", "cbv"],
+    ),
+    (
+        "ModelForm и валидация данных",
+        "Методы clean_<поле> и clean() позволяют проверить данные до сохранения. "
+        "Ошибки автоматически попадают в шаблон рядом с нужным полем.",
+        ["django", "forms"],
+    ),
+]
+
+COMMENTS = [
+    "Полезная статья, спасибо!",
+    "Как раз искал такое объяснение, сохранил в закладки.",
+    "А можно продолжение про тестирование?",
 ]
 
 
@@ -62,9 +81,18 @@ class Command(BaseCommand):
             for name in tag_names:
                 tag, _ = Tag.objects.get_or_create(name=name)
                 post.tags.add(tag)
-            Comment.objects.create(
-                post=post, author=users[(i + 1) % len(users)], body="Полезная статья, спасибо!"
-            )
+            for j in range(i % 3 + 1):
+                Comment.objects.create(
+                    post=post, author=users[(i + j + 1) % len(users)], body=COMMENTS[j]
+                )
+
+        Post.objects.create(
+            author=users[0],
+            title="Черновик: план статьи про Celery",
+            body="Черновики видит только автор — в разделе «Мои статьи». "
+            "Здесь будет разбор фоновых задач.",
+            is_published=False,
+        )
 
         self.stdout.write(
             self.style.SUCCESS("Готово. Демо-пользователи: alice / bob / carol, пароль: demo12345")

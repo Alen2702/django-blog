@@ -1,0 +1,7 @@
+{# Поле Django-формы в стиле shadcn/ui: label + input + help_text + ошибки валидации #}
+<div class="space-y-2 {% if field.errors %}field-error{% endif %}">
+  <label class="label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="text-destructive"> *</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<div class="help-text">{{ field.help_text|safe }}</div>{% endif %}
+  {% for error in field.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+</div>

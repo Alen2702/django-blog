@@ -42,6 +42,16 @@ class PostListView(ListView):
         )
         ctx["current_tag"] = self.request.GET.get("tag", "")
         ctx["query"] = self.request.GET.get("q", "")
+        # Hero со статистикой показываем только на первой странице без фильтров
+        ctx["show_hero"] = not (ctx["current_tag"] or ctx["query"]) and (
+            ctx["page_obj"] is None or ctx["page_obj"].number == 1
+        )
+        if ctx["show_hero"]:
+            ctx["site_stats"] = Post.objects.filter(is_published=True).aggregate(
+                posts=Count("id", distinct=True),
+                authors=Count("author", distinct=True),
+                comments=Count("comments", distinct=True),
+            )
         return ctx
 
 
@@ -71,7 +81,10 @@ class PostCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.author = self.request.user
-        messages.success(self.request, "Статья опубликована!")
+        if form.cleaned_data.get("is_published"):
+            messages.success(self.request, "Статья опубликована!")
+        else:
+            messages.info(self.request, "Черновик сохранён — он виден только вам в «Моих статьях».")
         return super().form_valid(form)
 
 
@@ -122,6 +135,24 @@ class CommentCreateView(LoginRequiredMixin, CreateView):
         return reverse("post_detail", kwargs={"pk": self.kwargs["pk"]})
 
 
+class CommentUpdateView(LoginRequiredMixin, AuthorRequiredMixin, UpdateView):
+    """Редактировать комментарий может только его автор."""
+
+    model = Comment
+    form_class = CommentForm
+    template_name = "blog/comment_form.html"
+
+    def get_queryset(self):
+        return Comment.objects.select_related("post", "author")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Комментарий обновлён.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return f"{self.object.post.get_absolute_url()}#comment-{self.object.pk}"
+
+
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Comment
     template_name = "blog/comment_confirm_delete.html"
@@ -131,5 +162,57 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         user = self.request.user
         return comment.author == user or comment.post.author == user
 
+    def form_valid(self, form):
+        messages.success(self.request, "Комментарий удалён.")
+        return super().form_valid(form)
+
     def get_success_url(self):
         return reverse("post_detail", kwargs={"pk": self.object.post_id})
+
+
+class DashboardView(LoginRequiredMixin, ListView):
+    """Кабинет автора: все свои статьи, включая черновики, со статистикой.
+
+    Queryset всегда ограничен request.user — чужие статьи сюда попасть не могут.
+    """
+
+    template_name = "blog/dashboard.html"
+    context_object_name = "posts"
+    paginate_by = 10
+    STATUSES = {"published": True, "drafts": False}
+
+    def get_base_queryset(self):
+        return Post.objects.filter(author=self.request.user)
+
+    def get_queryset(self):
+        qs = (
+            self.get_base_queryset()
+            .prefetch_related("tags")
+            .annotate(comments_count=Count("comments", distinct=True))
+            .order_by("-created_at", "-pk")
+        )
+        status = self.request.GET.get("status")
+        if status in self.STATUSES:
+            qs = qs.filter(is_published=self.STATUSES[status])
+        query = self.request.GET.get("q", "").strip()
+        if query:
+            qs = qs.filter(title__icontains=query)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["stats"] = self.get_base_queryset().aggregate(
+            total=Count("id"),
+            published=Count("id", filter=Q(is_published=True)),
+            drafts=Count("id", filter=Q(is_published=False)),
+        )
+        ctx["comments_received"] = Comment.objects.filter(post__author=self.request.user).count()
+        ctx["recent_comments"] = (
+            Comment.objects.filter(post__author=self.request.user)
+            .exclude(author=self.request.user)
+            .select_related("author", "post")
+            .order_by("-created_at")[:5]
+        )
+        ctx["status"] = self.request.GET.get("status", "")
+        ctx["query"] = self.request.GET.get("q", "")
+        return ctx

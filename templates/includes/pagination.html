@@ -1,0 +1,25 @@
+{% load ui %}
+{% if is_paginated %}
+<nav class="mt-10 flex items-center justify-between gap-4" aria-label="Пагинация">
+  {% if page_obj.has_previous %}
+    <a class="btn btn-outline btn-sm" href="{% query_transform page=page_obj.previous_page_number %}">{% icon "chevron-left" %} Назад</a>
+  {% else %}
+    <span class="btn btn-outline btn-sm pointer-events-none opacity-40" aria-disabled="true">{% icon "chevron-left" %} Назад</span>
+  {% endif %}
+  <ul class="flex items-center gap-1 max-sm:hidden">
+    {% for num in paginator.page_range %}
+      {% if num == page_obj.number %}
+        <li><span class="btn btn-primary btn-sm w-9 px-0" aria-current="page">{{ num }}</span></li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li><a class="btn btn-ghost btn-sm w-9 px-0" href="{% query_transform page=num %}">{{ num }}</a></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+  <span class="text-sm text-muted-foreground sm:hidden">{{ page_obj.number }} / {{ paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+    <a class="btn btn-outline btn-sm" href="{% query_transform page=page_obj.next_page_number %}">Вперёд {% icon "chevron-right" %}</a>
+  {% else %}
+    <span class="btn btn-outline btn-sm pointer-events-none opacity-40" aria-disabled="true">Вперёд {% icon "chevron-right" %}</span>
+  {% endif %}
+</nav>
+{% endif %}

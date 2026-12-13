@@ -1,44 +1,48 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{% if object %}Редактирование{% else %}Новая статья{% endif %}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-    <div class="card">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-4">{% if object %}Редактировать статью{% else %}Новая статья{% endif %}</h1>
-        <form method="post" novalidate>
-          {% csrf_token %}
-          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="mx-auto max-w-3xl">
+  <a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'dashboard' %}{% endif %}" class="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">{% icon "arrow-left" %} Назад</a>
 
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
-            {{ form.title }}
-            {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-          </div>
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
-            {{ form.body }}
-            {% for e in form.body.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-          </div>
-          <div class="mb-3 checkbox-list">
-            <label class="form-label fw-semibold">{{ form.tags.label }}</label>
-            {{ form.tags }}
-          </div>
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="{{ form.new_tags.id_for_label }}">{{ form.new_tags.label }}</label>
-            {{ form.new_tags }}
-            <div class="form-text">{{ form.new_tags.help_text }}</div>
-          </div>
-          <div class="form-check mb-4">
-            {{ form.is_published }}
-            <label class="form-check-label" for="{{ form.is_published.id_for_label }}">{{ form.is_published.label }}</label>
-          </div>
-          <button class="btn btn-accent" type="submit">Сохранить</button>
-          <a class="btn btn-link text-muted" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'post_list' %}{% endif %}">Отмена</a>
-        </form>
-      </div>
+  {# Card with Form — 21st.dev @shadcn/components/card #}
+  <form method="post" novalidate class="card">
+    {% csrf_token %}
+    <div class="card-header border-b">
+      <h1 class="card-title flex items-center gap-2">{% if object %}{% icon "file-pen-line" "size-6 text-brand" %} Редактировать статью{% else %}{% icon "pen-line" "size-6 text-brand" %} Новая статья{% endif %}</h1>
+      <p class="card-description">Заголовок — от 5 символов, текст — от 20. Черновик видите только вы.</p>
     </div>
-  </div>
+    <div class="space-y-6 p-6">
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% include "includes/field.html" with field=form.title %}
+      {% include "includes/field.html" with field=form.body %}
+
+      <fieldset class="space-y-3">
+        <legend class="label">{{ form.tags.label }}</legend>
+        {% if form.tags.field.queryset.exists %}
+          <div class="chip-select">{{ form.tags }}</div>
+        {% else %}
+          <p class="help-text">Тегов пока нет — добавьте новые ниже.</p>
+        {% endif %}
+        {% for error in form.tags.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+      </fieldset>
+      {% include "includes/field.html" with field=form.new_tags %}
+
+      <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/40" for="{{ form.is_published.id_for_label }}">
+        {{ form.is_published }}
+        <span>
+          <span class="label">Опубликовать</span>
+          <span class="help-text mt-1 block">Снимите галочку, чтобы сохранить как черновик.</span>
+        </span>
+      </label>
+    </div>
+    <div class="card-footer justify-between border-t pt-6">
+      <a class="btn btn-ghost" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'post_list' %}{% endif %}">Отмена</a>
+      <button class="btn btn-primary" type="submit">{% icon "check" %} Сохранить</button>
+    </div>
+  </form>
 </div>
 {% endblock %}
